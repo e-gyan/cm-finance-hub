@@ -84,20 +84,54 @@ if (pushToFirestore) {
     appId,
   });
 
-  const db = getFirestore(app);
+  const databaseId = process.env.VITE_FIREBASE_DATABASE_ID || localEnv.VITE_FIREBASE_DATABASE_ID || '(default)';
+  const db = getFirestore(app, databaseId);
 
   const clean = (obj) => {
     const out = {};
     for (const [k, v] of Object.entries(obj)) {
-      if (v !== undefined) out[k] = v;
+      if (v !== undefined && v !== null) out[k] = v;
     }
     return out;
   };
 
+  const normalizeTx = (t) => {
+    const allowed = ['id', 'date', 'type', 'category', 'amount', 'accountId', 'toAccountId', 'recipient', 'notes', 'isArchived', 'meta'];
+    const out = {};
+    for (const k of allowed) {
+      if (t[k] !== undefined && t[k] !== null) out[k] = t[k];
+    }
+    out.amount = Number(out.amount ?? 0);
+    out.isArchived = Boolean(out.isArchived);
+    if (out.meta && typeof out.meta === 'object') {
+      const cleanMeta = {};
+      if (typeof out.meta.receivedFromFinance === 'boolean') cleanMeta.receivedFromFinance = out.meta.receivedFromFinance;
+      if (typeof out.meta.isPlan === 'boolean') cleanMeta.isPlan = out.meta.isPlan;
+      if (Array.isArray(out.meta.breakdown)) cleanMeta.breakdown = out.meta.breakdown.slice(0, 100);
+      out.meta = cleanMeta;
+    }
+    return out;
+  };
+
+  const normalizeUser = (u) => ({
+    ...clean({
+      id: u.id,
+      name: u.name || 'User',
+      role: u.role || 'VIEWER',
+      phone: typeof u.phone === 'string' ? u.phone : '',
+      email: typeof u.email === 'string' ? u.email : '',
+      status: u.status || 'ACTIVE',
+      momoNumber: typeof u.momoNumber === 'string' ? u.momoNumber : undefined,
+      accessCode: typeof u.accessCode === 'string' ? u.accessCode : undefined,
+      permissions: Array.isArray(u.permissions) ? u.permissions : undefined,
+      attendanceCount: typeof u.attendanceCount === 'number' ? u.attendanceCount : undefined,
+    }),
+  });
+
   const ops = [
-    ...categories.map((c) => ({ col: 'categories', item: clean(c) })),
-    ...users.map((u) => ({ col: 'users', item: clean(u) })),
-    ...transactions.map((t) => ({ col: 'transactions', item: clean(t) })),
+    ...categories.map((c) => ({ col: 'categories', item: clean({ id: c.id, name: c.name, type: c.type }) })),
+    ...users.map((u) => ({ col: 'users', item: normalizeUser(u) })),
+    ...transactions.map((t) => ({ col: 'transactions', item: normalizeTx(t) })),
   ];
 
   console.log(`Uploading ${ops.length} documents to Cloud Firestore (${projectId})...`);

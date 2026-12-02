@@ -26,11 +26,16 @@ export function getFirestoreDb(): Firestore | null {
 
   try {
     const app = getApps().length > 0 ? getApps()[0] : initializeApp(config);
-    firestoreInstance = initializeFirestore(app, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
-    });
+    const databaseId = (import.meta.env.VITE_FIREBASE_DATABASE_ID || '(default)').trim();
+    firestoreInstance = initializeFirestore(
+      app,
+      {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      },
+      databaseId
+    );
     return firestoreInstance;
   } catch (err) {
     console.warn('Firestore initialization skipped:', err);

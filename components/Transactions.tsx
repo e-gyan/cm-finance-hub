@@ -128,12 +128,12 @@ const EntryForm = ({
 }: any) => {
   return (
     <>
-      <div className="flex flex-wrap border-b border-gray-100 bg-gray-50/30">
+      <div className="flex border-b border-gray-100 bg-gray-50/40 shrink-0">
           {(['INCOME', 'EXPENSE', 'TRANSFER'] as TabType[]).map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 flex-grow sm:flex-grow-0 px-1 sm:px-4 py-4 md:py-6 text-[10px] md:text-sm font-black tracking-widest transition-all outline-none relative uppercase ${
+              className={`flex-1 px-2 py-2.5 md:py-4 text-[11px] md:text-sm font-black tracking-widest transition-all outline-none relative uppercase ${
                 activeTab === tab 
                   ? tab === 'INCOME' ? 'text-emerald-600' : tab === 'EXPENSE' ? 'text-rose-600' : 'text-blue-600'
                   : 'text-gray-400 hover:text-gray-600'
@@ -141,7 +141,7 @@ const EntryForm = ({
             >
               {tab}
               {activeTab === tab && (
-                <div className={`absolute bottom-0 left-0 right-0 h-1 mx-4 md:mx-8 rounded-t-full animate-in slide-in-from-bottom-2 duration-300 ${
+                <div className={`absolute bottom-0 left-0 right-0 h-1 mx-4 md:mx-8 rounded-t-full ${
                   tab === 'INCOME' ? 'bg-emerald-500' : tab === 'EXPENSE' ? 'bg-rose-500' : 'bg-blue-500'
                 }`} />
               )}
@@ -149,43 +149,44 @@ const EntryForm = ({
           ))}
         </div>
 
-        <div className="p-4 md:p-10">
-          <div className="space-y-6">
+        <div className="p-3.5 md:p-6">
+          <div className="space-y-3 md:space-y-5">
             {entries.map((entry: any, index: number) => (
-              <div key={index} className="relative p-5 md:p-8 bg-gray-50/50 rounded-3xl border border-gray-200 space-y-4 md:space-y-6 shadow-inner group transition-all hover:bg-white hover:shadow-lg">
+              <div key={index} className="relative p-3.5 md:p-6 bg-gray-50/60 rounded-2xl md:rounded-3xl border border-gray-200 space-y-3 md:space-y-4">
                 {entries.length > 1 && (
-                    <button onClick={() => handleRemoveEntry(index)} className="absolute top-2 right-2 md:top-4 md:right-4 text-gray-300 hover:text-rose-500 z-10 p-2 bg-white rounded-2xl shadow-sm border border-gray-100">
-                        <X size={16} />
+                    <button onClick={() => handleRemoveEntry(index)} className="absolute top-2 right-2 text-gray-400 hover:text-rose-500 z-10 p-1.5 bg-white rounded-xl shadow-xs border border-gray-100">
+                        <X size={14} />
                     </button>
                 )}
                 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-widest">Entry Date</label>
+                    <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Date</label>
                     <input 
                         type="date" 
                         value={entry.date}
                         onChange={(e) => updateEntry(index, 'date', e.target.value)}
-                        className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-primary/10 focus:border-primary p-4 border text-sm font-bold outline-none bg-white"
+                        className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-widest">GHC Amount</label>
+                    <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Amount (GHS)</label>
                     <input 
                         type="number" 
+                        inputMode="decimal"
                         placeholder="0.00"
                         value={entry.amount}
                         onChange={(e) => updateEntry(index, 'amount', e.target.value)}
-                        className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-primary/10 focus:border-primary p-4 border text-sm font-bold outline-none transition-shadow duration-200 bg-white"
+                        className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white"
                     />
                   </div>
                   
-                  <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-widest">Classification</label>
+                  <div className="col-span-2">
+                      <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Category</label>
                       <select 
                           value={entry.category}
                           onChange={(e) => updateEntry(index, 'category', e.target.value)}
-                          className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-primary/10 focus:border-primary p-4 border text-sm font-bold outline-none bg-white cursor-pointer"
+                          className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white cursor-pointer"
                       >
                           <option value="">Select Category...</option>
                           {categories
@@ -195,63 +196,63 @@ const EntryForm = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-4">
                    {activeTab === 'TRANSFER' ? (
-                       <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                       <div className="md:col-span-2 grid grid-cols-2 gap-2.5 md:gap-4">
                            <div>
-                                <label className="block text-[10px] font-black text-blue-500 mb-2 uppercase tracking-widest">From (Source)</label>
+                                <label className="block text-[10px] font-bold text-blue-600 mb-1 uppercase tracking-wider">From</label>
                                 <select 
                                     value={entry.accountId}
                                     onChange={(e) => updateEntry(index, 'accountId', e.target.value)}
-                                    className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 p-4 border text-sm font-bold outline-none bg-white cursor-pointer"
+                                    className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white cursor-pointer"
                                 >
-                                    <option value="">Select Account...</option>
+                                    <option value="">Account...</option>
                                     {accounts.map((a: string) => <option key={a} value={a}>{SHORT_ACCOUNT_LABELS[a as AccountType] || a}</option>)}
                                 </select>
                            </div>
-                           <div className="relative mt-0">
-                                <label className="block text-[10px] font-black text-blue-500 mb-2 uppercase tracking-widest">To (Destination)</label>
+                           <div>
+                                <label className="block text-[10px] font-bold text-blue-600 mb-1 uppercase tracking-wider">To</label>
                                 <select 
                                     value={entry.toAccountId}
                                     onChange={(e) => updateEntry(index, 'toAccountId', e.target.value)}
-                                    className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 p-4 border text-sm font-bold outline-none bg-white cursor-pointer"
+                                    className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white cursor-pointer"
                                 >
-                                    <option value="">Select Account...</option>
+                                    <option value="">Account...</option>
                                     {accounts.map((a: string) => <option key={a} value={a}>{SHORT_ACCOUNT_LABELS[a as AccountType] || a}</option>)}
                                 </select>
                            </div>
-                           <div className="md:col-span-2">
-                                <label className="block text-[10px] font-black text-blue-500 mb-2 uppercase tracking-widest">Transfer Notes</label>
+                           <div className="col-span-2">
+                                <label className="block text-[10px] font-bold text-blue-600 mb-1 uppercase tracking-wider">Transfer Notes</label>
                                 <input
                                     type="text"
                                     placeholder="Reason for transfer..."
                                     value={entry.notes}
                                     onChange={(e) => updateEntry(index, 'notes', e.target.value)}
-                                    className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 p-4 border text-sm font-bold outline-none bg-white"
+                                    className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white"
                                 />
                            </div>
                        </div>
                    ) : (
                        <>
                            <div>
-                                <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-widest">Account Type</label>
+                                <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Account</label>
                                 <select 
                                     value={entry.accountId}
                                     onChange={(e) => updateEntry(index, 'accountId', e.target.value)}
-                                    className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-primary/10 focus:border-primary p-4 border text-sm font-bold outline-none bg-white cursor-pointer"
+                                    className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white cursor-pointer"
                                 >
                                     <option value="">Select Account...</option>
                                     {accounts.map((a: string) => <option key={a} value={a}>{SHORT_ACCOUNT_LABELS[a as AccountType] || a}</option>)}
                                 </select>
                            </div>
                            <div>
-                               <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-widest">Notes / Description</label>
-                               <textarea
-                                    placeholder="Enter description or recipient details..."
+                               <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Notes</label>
+                               <input
+                                    type="text"
+                                    placeholder="Description or recipient..."
                                     value={entry.notes}
                                     onChange={(e) => updateEntry(index, 'notes', e.target.value)}
-                                    className="w-full rounded-2xl border-gray-100 shadow-sm focus:ring-4 focus:ring-primary/10 focus:border-primary p-4 border text-sm font-bold outline-none transition-shadow duration-200"
-                                    rows={1}
+                                    className="w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary px-2.5 py-2.5 md:p-3 border text-xs md:text-sm font-bold outline-none bg-white"
                                 />
                            </div>
                        </>
@@ -260,22 +261,22 @@ const EntryForm = ({
               </div>
             ))}
             
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4">
+            <div className="flex flex-row justify-between items-center gap-2.5 pt-1 pb-safe">
                 <button 
                     onClick={handleAddEntry}
-                    className="w-full sm:w-auto flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-primary hover:text-teal-800 p-4 hover:bg-teal-50 rounded-2xl transition-all border border-transparent hover:border-teal-100"
+                    className="flex items-center justify-center text-[11px] font-bold uppercase tracking-wider text-primary hover:text-teal-800 px-3 py-3 hover:bg-teal-50 rounded-xl transition-all border border-teal-200/70 shrink-0"
                 >
-                    <Plus size={18} className="mr-2" /> Add Batch Item
+                    <Plus size={15} className="mr-1" /> Add Item
                 </button>
                 <button 
                     onClick={validateAndSave}
-                    className={`w-full sm:w-auto flex items-center justify-center px-10 py-5 rounded-[2rem] text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-gray-200 transition-all active:scale-95 duration-200 ${
+                    className={`flex-1 sm:flex-none flex items-center justify-center px-5 md:px-8 py-3 md:py-3.5 rounded-2xl text-white text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-95 ${
                         activeTab === 'INCOME' ? 'bg-emerald-600 hover:bg-emerald-700' 
                         : activeTab === 'EXPENSE' ? 'bg-rose-600 hover:bg-rose-700' 
                         : 'bg-blue-600 hover:bg-blue-700'
                     }`}
                 >
-                    <Save size={20} className="mr-3" /> Commit Records
+                    <Save size={16} className="mr-2" /> Save Record
                 </button>
             </div>
           </div>
@@ -606,12 +607,12 @@ const Transactions: React.FC<TransactionsProps> = ({
     <div className="flex flex-col flex-1 h-full min-h-0 gap-4">
       {/* Detail/Entry Modals */}
       {isFormOpen && canEdit && (
-          <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-4 bg-gray-950/70 backdrop-blur-md animate-in fade-in duration-300">
-              <div className="bg-white rounded-t-[2.5rem] md:rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.5)] w-full max-w-3xl overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
-                  <div className="p-4 md:p-6 border-b border-gray-50 flex justify-between items-center shrink-0">
-                      <h3 className="font-black text-gray-900 text-lg uppercase tracking-widest text-[10px]">New Transaction</h3>
-                      <button onClick={() => setIsFormOpen(false)} className="p-2 text-gray-400 hover:bg-gray-100 rounded-xl transition-all">
-                          <X size={20} />
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
+                  <div className="px-4 py-3 md:px-6 md:py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
+                      <h3 className="font-black text-gray-900 uppercase tracking-widest text-xs">New Transaction</h3>
+                      <button onClick={() => setIsFormOpen(false)} aria-label="Close form" className="p-2 text-gray-400 hover:bg-gray-100 rounded-xl transition-all">
+                          <X size={18} />
                       </button>
                   </div>
                   <div className="overflow-y-auto no-scrollbar">
@@ -631,32 +632,32 @@ const Transactions: React.FC<TransactionsProps> = ({
           </div>
       )}
 
-      {/* Summary Cards - Compact 2-col + full width on mobile */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-4 shrink-0 pb-1">
-        <div className="bg-emerald-50/90 p-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-emerald-100 flex items-center gap-2.5 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
-          <div className="min-w-0">
-            <p className="text-emerald-700 font-bold text-[10px] uppercase tracking-wider truncate">Income</p>
-            <p className="text-base sm:text-xl md:text-2xl font-black text-emerald-950 mt-0.5 tracking-tight truncate">{formatCurrency(totals.income)}</p>
+      {/* Summary Cards - Full-width stacked on mobile so full currency totals are never cut off */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 md:gap-4 shrink-0 pb-1">
+        <div className="bg-emerald-50/90 px-4 py-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-emerald-100 flex items-center gap-3 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
+          <div className="min-w-0 flex-1">
+            <p className="text-emerald-700 font-bold text-[10px] uppercase tracking-wider">Total Income</p>
+            <p className="text-xl sm:text-2xl font-black text-emerald-950 mt-0.5 tracking-tight tabular-nums whitespace-nowrap">{formatCurrency(totals.income)}</p>
           </div>
-          <div className="p-2 md:p-3 bg-white rounded-xl text-emerald-600 shadow-xs shrink-0">
+          <div className="p-2.5 md:p-3 bg-white rounded-xl text-emerald-600 shadow-xs shrink-0">
             <TrendingUp size={18} />
           </div>
         </div>
-        <div className="bg-rose-50/90 p-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-rose-100 flex items-center gap-2.5 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
-          <div className="min-w-0">
-            <p className="text-rose-700 font-bold text-[10px] uppercase tracking-wider truncate">Expenses</p>
-            <p className="text-base sm:text-xl md:text-2xl font-black text-rose-950 mt-0.5 tracking-tight truncate">{formatCurrency(totals.expense)}</p>
+        <div className="bg-rose-50/90 px-4 py-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-rose-100 flex items-center gap-3 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
+          <div className="min-w-0 flex-1">
+            <p className="text-rose-700 font-bold text-[10px] uppercase tracking-wider">Total Expenses</p>
+            <p className="text-xl sm:text-2xl font-black text-rose-950 mt-0.5 tracking-tight tabular-nums whitespace-nowrap">{formatCurrency(totals.expense)}</p>
           </div>
-          <div className="p-2 md:p-3 bg-white rounded-xl text-rose-600 shadow-xs shrink-0">
+          <div className="p-2.5 md:p-3 bg-white rounded-xl text-rose-600 shadow-xs shrink-0">
             <TrendingDown size={18} />
           </div>
         </div>
-        <div className="col-span-2 md:col-span-1 bg-sky-50/90 p-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-sky-100 flex items-center gap-3 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
-          <div className="min-w-0">
+        <div className="bg-sky-50/90 px-4 py-3.5 md:p-5 rounded-2xl md:rounded-3xl border border-sky-100 flex items-center gap-3 justify-between shadow-xs w-full transition-transform active:scale-[0.98]">
+          <div className="min-w-0 flex-1">
             <p className="text-sky-700 font-bold text-[10px] uppercase tracking-wider">Net Balance</p>
-            <p className={`text-lg sm:text-xl md:text-2xl font-black mt-0.5 tracking-tight truncate ${totals.income - totals.expense >= 0 ? "text-primary" : "text-rose-600"}`}>{formatCurrency(totals.income - totals.expense)}</p>
+            <p className={`text-xl sm:text-2xl font-black mt-0.5 tracking-tight tabular-nums whitespace-nowrap ${totals.income - totals.expense >= 0 ? "text-primary" : "text-rose-600"}`}>{formatCurrency(totals.income - totals.expense)}</p>
           </div>
-          <div className="p-2 md:p-3 bg-white rounded-xl text-sky-600 shadow-xs shrink-0">
+          <div className="p-2.5 md:p-3 bg-white rounded-xl text-sky-600 shadow-xs shrink-0">
             <Wallet size={18} />
           </div>
         </div>
@@ -790,71 +791,65 @@ const Transactions: React.FC<TransactionsProps> = ({
         </div>
       </div>
 
-      {/* Detail Modal */}
+      {/* Detail Modal - Compact layout that fits on mobile screens without scrolling */}
       {selectedTransaction && (
-          <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-4 bg-gray-950/70 backdrop-blur-md animate-in fade-in duration-300">
-              <div className="bg-white rounded-t-[2.5rem] md:rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.5)] w-full max-w-xl overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-300 max-h-[90vh] md:max-h-auto flex flex-col">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
                   {/* Modal Header */}
-                  <div className={`p-6 md:p-10 border-b border-gray-50 flex justify-between items-start shrink-0 ${
+                  <div className={`px-4 py-3.5 md:p-6 border-b border-gray-100 flex justify-between items-center shrink-0 ${
                       selectedTransaction.isArchived ? 'bg-gray-100' :
-                      selectedTransaction.type === TransactionType.INCOME ? 'bg-emerald-50/50' :
-                      selectedTransaction.type === TransactionType.EXPENSE ? 'bg-rose-50/50' : 'bg-blue-50/50'
+                      selectedTransaction.type === TransactionType.INCOME ? 'bg-emerald-50/60' :
+                      selectedTransaction.type === TransactionType.EXPENSE ? 'bg-rose-50/60' : 'bg-blue-50/60'
                   }`}>
-                      <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                             <span className="px-3 py-1 bg-white/80 rounded-full text-[9px] font-black uppercase tracking-widest text-gray-500 shadow-sm">Audit Certificate</span>
-                             {selectedTransaction.isArchived && <span className="px-3 py-1 bg-gray-900 text-white text-[9px] font-black rounded-full uppercase tracking-widest">Locked Archive</span>}
+                      <div className="min-w-0 flex-1 pr-3">
+                          <div className="flex items-center gap-1.5 mb-1">
+                             <span className="px-2 py-0.5 bg-white/90 rounded-full text-[9px] font-bold uppercase tracking-wider text-gray-500">Record</span>
+                             {selectedTransaction.isArchived && <span className="px-2 py-0.5 bg-gray-900 text-white text-[9px] font-bold rounded-full uppercase tracking-wider">Archived</span>}
                           </div>
-                          <h3 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tighter leading-tight">{selectedTransaction.category}</h3>
+                          <h3 className="text-lg md:text-2xl font-black text-gray-900 tracking-tight truncate">{selectedTransaction.category}</h3>
                       </div>
-                      <button onClick={() => setSelectedTransaction(null)} className="p-3 bg-white/80 hover:bg-white rounded-2xl transition-all text-gray-400 hover:text-gray-900 shadow-sm active:scale-90">
-                          <X size={24} />
+                      <button onClick={() => setSelectedTransaction(null)} aria-label="Close modal" className="p-2 bg-white/90 hover:bg-white rounded-xl transition-all text-gray-500 hover:text-gray-900 shrink-0 active:scale-95">
+                          <X size={18} />
                       </button>
                   </div>
 
-                  {/* Modal Content - Switch between View and Edit */}
-                  <div className="p-6 md:p-10 space-y-6 md:space-y-8 overflow-y-auto no-scrollbar">
+                  {/* Modal Content */}
+                  <div className="p-4 md:p-6 space-y-3.5 md:space-y-5 overflow-y-auto no-scrollbar">
                       {isEditingDetail && editDetailForm ? (
-                         // EDIT MODE
-                         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                             <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-100 flex items-center gap-2">
-                                <Edit2 size={16} className="text-yellow-600"/>
-                                <span className="text-xs font-bold text-yellow-700 uppercase tracking-wide">Editing Record</span>
-                             </div>
-                             
-                             <div className="grid grid-cols-2 gap-4">
+                         <div className="space-y-3 animate-fade-in">
+                             <div className="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Date</label>
-                                    <input type="date" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none" 
+                                    <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Date</label>
+                                    <input type="date" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none" 
                                         value={editDetailForm.date} onChange={e => setEditDetailForm({...editDetailForm, date: e.target.value})} />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Amount</label>
-                                    <input type="number" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none" 
+                                    <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Amount</label>
+                                    <input type="number" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none" 
                                         value={editDetailForm.amount} onChange={e => setEditDetailForm({...editDetailForm, amount: parseFloat(e.target.value)})} />
                                 </div>
                              </div>
 
                              <div>
-                                <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Category</label>
-                                <select className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none"
+                                <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Category</label>
+                                <select className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none"
                                     value={editDetailForm.category} onChange={e => setEditDetailForm({...editDetailForm, category: e.target.value})}>
                                     {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                                 </select>
                              </div>
 
-                             <div className="grid grid-cols-2 gap-4">
+                             <div className="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Account</label>
-                                    <select className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none"
+                                    <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Account</label>
+                                    <select className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none"
                                         value={editDetailForm.accountId} onChange={e => setEditDetailForm({...editDetailForm, accountId: e.target.value as any})}>
                                         {accounts.map(a => <option key={a} value={a}>{SHORT_ACCOUNT_LABELS[a as AccountType] || a}</option>)}
                                     </select>
                                 </div>
                                 {editDetailForm.type === TransactionType.TRANSFER && (
                                     <div>
-                                        <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Dest. Account</label>
-                                        <select className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none"
+                                        <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Destination</label>
+                                        <select className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none"
                                             value={editDetailForm.toAccountId} onChange={e => setEditDetailForm({...editDetailForm, toAccountId: e.target.value as any})}>
                                             {accounts.map(a => <option key={a} value={a}>{SHORT_ACCOUNT_LABELS[a as AccountType] || a}</option>)}
                                         </select>
@@ -863,16 +858,15 @@ const Transactions: React.FC<TransactionsProps> = ({
                              </div>
 
                              <div>
-                                <label className="text-[10px] font-black text-gray-400 mb-1 block uppercase tracking-widest">Notes</label>
-                                <textarea className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none" rows={3}
+                                <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Notes</label>
+                                <textarea className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold outline-none" rows={2}
                                     value={editDetailForm.notes || ''} onChange={e => setEditDetailForm({...editDetailForm, notes: e.target.value})} />
                              </div>
                          </div>
                       ) : (
-                        // VIEW MODE
                         <>
-                            <div className="flex flex-col items-center justify-center py-6 md:py-8 bg-gray-50/50 rounded-[2rem] border border-gray-100 relative overflow-hidden">
-                                <span className={`text-5xl md:text-6xl font-black tracking-tighter relative z-10 ${
+                            <div className="flex flex-col items-center justify-center py-4 md:py-6 bg-gray-50/70 rounded-2xl border border-gray-100">
+                                <span className={`text-3xl md:text-5xl font-black tracking-tight tabular-nums ${
                                     selectedTransaction.isArchived ? 'text-gray-400' :
                                     selectedTransaction.type === TransactionType.INCOME ? 'text-emerald-600' : 
                                     selectedTransaction.type === TransactionType.EXPENSE ? 'text-rose-600' : 'text-blue-600'
@@ -880,53 +874,42 @@ const Transactions: React.FC<TransactionsProps> = ({
                                     {selectedTransaction.type === TransactionType.EXPENSE ? '-' : ''}
                                     {formatCurrency(selectedTransaction.amount)}
                                 </span>
-                                <span className="text-[10px] font-black text-gray-400 mt-4 uppercase tracking-[0.2em] relative z-10">
-                                    {selectedTransaction.isArchived ? 'ARCHIVED VALUATION' : 
-                                     selectedTransaction.type === TransactionType.TRANSFER ? 'FUND TRANSFER' :
-                                     `${selectedTransaction.type} SETTLEMENT`}
+                                <span className="text-[10px] font-bold text-gray-400 mt-1.5 uppercase tracking-widest">
+                                    {selectedTransaction.isArchived ? 'Archived' : 
+                                     selectedTransaction.type === TransactionType.TRANSFER ? 'Fund Transfer' :
+                                     selectedTransaction.type}
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-                                <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/30 border border-gray-50">
-                                    <div className="p-3 bg-white rounded-xl text-primary shadow-sm"><Calendar size={20}/></div>
-                                    <div>
-                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Fiscal Date</p>
-                                        <p className="font-bold text-gray-900">{new Date(selectedTransaction.date).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50/60 border border-gray-100">
+                                    <div className="p-2 bg-white rounded-lg text-primary shrink-0"><Calendar size={15}/></div>
+                                    <div className="min-w-0">
+                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Date</p>
+                                        <p className="font-bold text-gray-900 text-xs mt-0.5 truncate">{new Date(selectedTransaction.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                                     </div>
                                 </div>
-                                <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/30 border border-gray-50">
-                                    <div className="p-3 bg-white rounded-xl text-primary shadow-sm"><CreditCard size={20}/></div>
-                                    <div>
-                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Source Account</p>
-                                        <p className="font-bold text-gray-900">{SHORT_ACCOUNT_LABELS[selectedTransaction.accountId] || selectedTransaction.accountId}</p>
+                                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50/60 border border-gray-100">
+                                    <div className="p-2 bg-white rounded-lg text-primary shrink-0"><CreditCard size={15}/></div>
+                                    <div className="min-w-0">
+                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Account</p>
+                                        <p className="font-bold text-gray-900 text-xs mt-0.5 truncate">{SHORT_ACCOUNT_LABELS[selectedTransaction.accountId] || selectedTransaction.accountId}</p>
                                     </div>
                                 </div>
-                                {selectedTransaction.recipient && (
-                                    <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/30 border border-gray-50">
-                                        <div className="p-3 bg-white rounded-xl text-primary shadow-sm"><User size={20}/></div>
-                                        <div>
-                                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Counterparty</p>
-                                            <p className="font-bold text-gray-900">{selectedTransaction.recipient}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                
                                 {selectedTransaction.type === TransactionType.TRANSFER && selectedTransaction.toAccountId && (
-                                    <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/30 border border-gray-50">
-                                        <div className="p-3 bg-white rounded-xl text-primary shadow-sm"><ArrowRight size={20}/></div>
-                                        <div>
-                                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Destination</p>
-                                            <p className="font-bold text-gray-900">{SHORT_ACCOUNT_LABELS[selectedTransaction.toAccountId] || selectedTransaction.toAccountId}</p>
+                                    <div className="col-span-2 flex items-start gap-2.5 p-3 rounded-xl bg-gray-50/60 border border-gray-100">
+                                        <div className="p-2 bg-white rounded-lg text-primary shrink-0"><ArrowRight size={15}/></div>
+                                        <div className="min-w-0">
+                                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Destination</p>
+                                            <p className="font-bold text-gray-900 text-xs mt-0.5">{SHORT_ACCOUNT_LABELS[selectedTransaction.toAccountId] || selectedTransaction.toAccountId}</p>
                                         </div>
                                     </div>
                                 )}
-
-                                <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/30 border border-gray-50 md:col-span-2">
-                                    <div className="p-3 bg-white rounded-xl text-primary shadow-sm"><FileText size={20}/></div>
-                                    <div className="flex-1">
-                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Official Notes</p>
-                                        <p className="font-medium text-gray-700 leading-relaxed text-sm italic">"{selectedTransaction.notes || 'No remarks provided for this entry.'}"</p>
+                                <div className="col-span-2 flex items-start gap-2.5 p-3 rounded-xl bg-gray-50/60 border border-gray-100">
+                                    <div className="p-2 bg-white rounded-lg text-primary shrink-0"><FileText size={15}/></div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Notes</p>
+                                        <p className="font-medium text-gray-700 text-xs mt-0.5 line-clamp-3">{selectedTransaction.notes || 'No remarks provided.'}</p>
                                     </div>
                                 </div>
                             </div>
@@ -934,60 +917,48 @@ const Transactions: React.FC<TransactionsProps> = ({
                       )}
                   </div>
 
-                  <div className="p-6 md:p-10 border-t border-gray-50 bg-gray-50/50 shrink-0">
+                  <div className="p-3.5 md:p-5 border-t border-gray-100 bg-gray-50/60 shrink-0 pb-safe">
                       {isEditingDetail ? (
-                          <div className="flex flex-col sm:flex-row gap-3">
-                              <button onClick={() => setIsEditingDetail(false)} className="w-full sm:flex-1 py-4 bg-gray-200 text-gray-600 rounded-2xl font-bold uppercase text-xs tracking-widest">Cancel</button>
-                              <button onClick={handleSaveEditDetail} className="w-full sm:flex-1 py-4 bg-emerald-600 text-white rounded-2xl font-bold uppercase text-xs tracking-widest shadow-lg shadow-emerald-600/20">Save Changes</button>
+                          <div className="flex gap-2.5">
+                              <button onClick={() => setIsEditingDetail(false)} className="flex-1 py-3 bg-gray-200 text-gray-700 rounded-xl font-bold uppercase text-xs tracking-wider">Cancel</button>
+                              <button onClick={handleSaveEditDetail} className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm">Save</button>
                           </div>
                       ) : (
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            {!selectedTransaction.isArchived ? (
-                                <>
-                                    {canEdit && (
-                                      <>
-                                        <button 
-                                            onClick={handleStartEditDetail}
-                                            className="w-full sm:flex-1 flex items-center justify-center gap-2 px-6 py-5 bg-white border border-gray-200 text-gray-600 text-xs font-black uppercase tracking-[0.1em] rounded-2xl hover:bg-gray-50 transition-all shadow-sm"
-                                        >
-                                            <Edit2 size={16} /> Edit Record
-                                        </button>
-                                        <button 
-                                            onClick={() => handleArchive(selectedTransaction.id)}
-                                            className="w-full sm:flex-1 flex items-center justify-center gap-2 px-6 py-5 bg-rose-50 border border-rose-100 text-rose-600 text-xs font-black uppercase tracking-[0.1em] rounded-2xl hover:bg-rose-100 hover:border-rose-200 transition-all shadow-sm"
-                                        >
-                                            <Archive size={16} /> Archive
-                                        </button>
-                                      </>
-                                    )}
-                                </>
-                            ) : (
-                                <div className="w-full p-5 bg-gray-900 rounded-[1.5rem] text-center">
-                                    <p className="text-[10px] font-black text-white uppercase tracking-[0.3em] opacity-80 leading-relaxed mb-1">Static Archived Data</p>
-                                    <p className="text-[9px] text-gray-400 font-bold italic">Restore this item from the Settings &gt; Archives menu if needed.</p>
-                                </div>
+                        <div className="flex gap-2">
+                            {!selectedTransaction.isArchived && canEdit && (
+                              <>
+                                <button 
+                                    onClick={handleStartEditDetail}
+                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-3 bg-white border border-gray-200 text-gray-700 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-gray-50 transition-all"
+                                >
+                                    <Edit2 size={14} /> Edit
+                                </button>
+                                <button 
+                                    onClick={() => handleArchive(selectedTransaction.id)}
+                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-rose-100 transition-all"
+                                >
+                                    <Archive size={14} /> Archive
+                                </button>
+                              </>
                             )}
+                            <button 
+                                onClick={() => setSelectedTransaction(null)}
+                                className="px-4 py-3 bg-gray-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-gray-800 transition-all"
+                            >
+                                Close
+                            </button>
                         </div>
-                      )}
-                      
-                      {!isEditingDetail && (
-                        <button 
-                            onClick={() => setSelectedTransaction(null)}
-                            className="w-full mt-6 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-gray-900 transition-colors"
-                        >
-                            Close View
-                        </button>
                       )}
                   </div>
               </div>
           </div>
       )}
-      {/* FAB (Floating Action Button) for Mobile and Desktop */}
+      {/* FAB (Floating Action Button) - Static right-hand rail above bottom nav */}
       {canEdit && !isFormOpen && (
           <button
               onClick={() => setIsFormOpen(true)}
               aria-label="Add transaction"
-              className="fixed bottom-20 right-4 md:bottom-8 md:right-8 z-40 bg-primary text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-900/25 hover:scale-105 active:scale-95 hover:bg-teal-800 transition-all duration-200 pointer-events-auto"
+              className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-40 bg-primary text-white w-[52px] h-[52px] md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-900/25 hover:scale-105 active:scale-95 hover:bg-teal-800 transition-all duration-200 pointer-events-auto"
           >
               <Plus size={24} />
           </button>

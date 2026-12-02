@@ -108,44 +108,44 @@ const Overview: React.FC<OverviewProps> = ({ transactions, onNavigate, selectedY
         </div>
       </div>
 
-      {/* Snippets - Mobile 2-col + full width net balance */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+      {/* Snippets - Full-width stacked cards on mobile so full currency amounts are always visible */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <button 
             onClick={() => onNavigate({ types: [TransactionType.INCOME] })}
-            className="bg-emerald-50/90 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-emerald-100 flex items-center justify-between gap-2 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
+            className="bg-emerald-50/90 px-4 py-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-emerald-100 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
         >
-          <div className="min-w-0">
-            <p className="text-emerald-700 font-bold text-[10px] uppercase tracking-wider group-hover:underline">Income</p>
-            <p className="text-base sm:text-2xl font-black text-emerald-950 mt-1 tracking-tight truncate">{formatCurrency(totals.income)}</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-emerald-700 font-bold text-[10px] uppercase tracking-wider group-hover:underline">Total Income</p>
+            <p className="text-2xl sm:text-2xl font-black text-emerald-950 mt-0.5 tracking-tight tabular-nums whitespace-nowrap">{formatCurrency(totals.income)}</p>
           </div>
-          <div className="p-2 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-emerald-600 shadow-xs shrink-0">
-            <TrendingUp size={18} />
+          <div className="p-2.5 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-emerald-600 shadow-xs shrink-0">
+            <TrendingUp size={20} />
           </div>
         </button>
         <button 
             onClick={() => onNavigate({ types: [TransactionType.EXPENSE] })}
-            className="bg-rose-50/90 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-rose-100 flex items-center justify-between gap-2 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
+            className="bg-rose-50/90 px-4 py-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-rose-100 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
         >
-          <div className="min-w-0">
-            <p className="text-rose-700 font-bold text-[10px] uppercase tracking-wider group-hover:underline">Expenses</p>
-            <p className="text-base sm:text-2xl font-black text-rose-950 mt-1 tracking-tight truncate">{formatCurrency(totals.expense)}</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-rose-700 font-bold text-[10px] uppercase tracking-wider group-hover:underline">Total Expenses</p>
+            <p className="text-2xl sm:text-2xl font-black text-rose-950 mt-0.5 tracking-tight tabular-nums whitespace-nowrap">{formatCurrency(totals.expense)}</p>
           </div>
-          <div className="p-2 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-rose-600 shadow-xs shrink-0">
-            <TrendingDown size={18} />
+          <div className="p-2.5 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-rose-600 shadow-xs shrink-0">
+            <TrendingDown size={20} />
           </div>
         </button>
         <button 
             onClick={() => onNavigate({})}
-            className="col-span-2 lg:col-span-1 bg-sky-50/90 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-sky-100 flex items-center justify-between gap-2 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
+            className="sm:col-span-2 lg:col-span-1 bg-sky-50/90 px-4 py-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-sky-100 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all active:scale-[0.98] text-left group"
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-sky-700 font-bold text-[10px] uppercase tracking-wider group-hover:underline">Net Balance</p>
-            <p className={`text-xl sm:text-2xl font-black mt-1 tracking-tight truncate ${totals.balance >= 0 ? 'text-sky-950' : 'text-rose-700'}`}>
+            <p className={`text-2xl sm:text-2xl font-black mt-0.5 tracking-tight tabular-nums whitespace-nowrap ${totals.balance >= 0 ? 'text-sky-950' : 'text-rose-700'}`}>
                 {formatCurrency(totals.balance)}
             </p>
           </div>
-          <div className="p-2 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-sky-600 shadow-xs shrink-0">
-            <Wallet size={18} />
+          <div className="p-2.5 sm:p-3 bg-white rounded-xl sm:rounded-2xl text-sky-600 shadow-xs shrink-0">
+            <Wallet size={20} />
           </div>
         </button>
       </div>

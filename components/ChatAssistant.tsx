@@ -143,20 +143,20 @@ const ChatAssistant: React.FC<ChatAssistantProps> = ({ transactions, categories,
 
   return (
     <>
-      {/* Floating Button - Positioned cleanly away from mobile bottom nav and add FAB */}
+      {/* Floating Button - Static right-hand rail above Add FAB on mobile */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? 'Close assistant' : 'Open AI assistant'}
-        className={`fixed bottom-20 left-4 md:bottom-8 md:left-auto md:right-28 z-40 w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 ${
+        className={`fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-24 z-40 w-11 h-11 md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 ${
             isOpen ? 'bg-rose-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'
         }`}
       >
-        {isOpen ? <X size={20} /> : <Sparkles size={20} />}
+        {isOpen ? <X size={19} /> : <Sparkles size={19} />}
       </button>
 
-      {/* Chat Window */}
+      {/* Chat Window - Fits cleanly between top header and bottom nav on mobile without overflow */}
       {isOpen && (
-        <div className="fixed bottom-36 md:bottom-24 left-3 right-3 md:left-auto md:right-8 md:w-[390px] h-[65dvh] max-h-[500px] bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 flex flex-col overflow-hidden animate-scale-in">
+        <div className="fixed inset-x-3 top-16 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:inset-auto md:bottom-24 md:right-8 md:w-[390px] md:h-[500px] bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 flex flex-col overflow-hidden animate-scale-in">
             {/* Header */}
             <div className="p-4 bg-slate-900 text-white flex items-center gap-3">
                 <div className="p-2 bg-white/10 rounded-xl">

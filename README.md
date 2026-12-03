@@ -1,6 +1,6 @@
 # Thesaurus CM Finances
 
-**Version:** `3.2.2` (Semantic Versioning)  
+**Version:** `3.2.3` (Semantic Versioning)  
 **Architecture:** Full-Stack TypeScript React PWA with Cloud Firestore (Primary), Node.js REST API, and SQLite (WAL Fallback)
 
 Thesaurus CM Finances is a church children's ministry financial ledger, treasury reporting, and budget planning platform. It provides multi-account tracking across MoMo Receivables, Cash Receivables, and Others; real-time multi-device synchronization; role-based access control; smartphone Progressive Web App (PWA) installation; and automated spreadsheet exports.
@@ -223,6 +223,7 @@ This project follows **Semantic Versioning (`MAJOR.MINOR.PATCH`)**:
 
 | Version | Release Summary |
 | :--- | :--- |
+| `v3.2.3` | Updated WhatsApp Weekly Report to exact minimalist template; fixed week boundaries to Sunday through Saturday; upgraded Smart Plan to use `gemini-2.5-flash` with an instant local history fallback so it always works offline or without an API key |
 | `v3.2.2` | Excluded the `Others` account from Weekly Report deductions and WhatsApp deficit requests so only Cash and MoMo balances are used |
 | `v3.2.1` | Fixed viewport-locked Add Transaction FAB and modals via React Portals (`document.body`); removed dark modal backdrop and background scrolling; replaced WhatsApp datalist inputs with native `<select>` dropdowns for Request To and Beneficiary |
 | `v3.2.0` | Surfaced dynamic app version (`v3.2.0`) across desktop, mobile header, and login; removed automatic Cash-to-MoMo transfer in Reports; added per-account deduction summary and WhatsApp deficit-only funding request; aligned all Report categories and 16 legacy database records with Settings categories |

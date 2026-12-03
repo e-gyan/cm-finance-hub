@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thesaurus-pwa-v3.2.3';
+const CACHE_NAME = 'thesaurus-pwa-v3.2.4';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

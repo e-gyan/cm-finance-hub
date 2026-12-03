@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useDeferredValue, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Transaction, TransactionType, AccountType, Category } from '../types';
 import { formatCurrency } from '../utils';
 import { Search, Plus, Save, X, Archive, ArrowRight, Calendar, CreditCard, User, FileText, ChevronRight, Eye, EyeOff, ListFilter, Filter, Edit2, Check, ArrowRightLeft, Download, TrendingUp, TrendingDown, Wallet, Cloud, Loader2 } from 'lucide-react';
@@ -17,6 +18,7 @@ interface TransactionsProps {
   onDeleteTransaction: (id: string) => void;
   filterYear: number;
   canEdit?: boolean;
+  isActive?: boolean;
   onNotify?: (text: string, variant?: 'success' | 'error' | 'info') => void;
 }
 
@@ -298,6 +300,7 @@ const Transactions: React.FC<TransactionsProps> = ({
   onDeleteTransaction,
   filterYear,
   canEdit = false,
+  isActive = true,
   onNotify
 }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -344,6 +347,15 @@ const Transactions: React.FC<TransactionsProps> = ({
       setIsEditingDetail(false);
       setEditDetailForm(null);
   }, [selectedTransaction]);
+
+  // Lock background page scroll while any popup modal is open
+  useEffect(() => {
+      if (isFormOpen || selectedTransaction) {
+          const prev = document.body.style.overflow;
+          document.body.style.overflow = 'hidden';
+          return () => { document.body.style.overflow = prev; };
+      }
+  }, [isFormOpen, selectedTransaction]);
 
   const toggleAccountFilter = (acc: AccountType) => {
       setSelectedAccounts(prev => 
@@ -605,10 +617,10 @@ const Transactions: React.FC<TransactionsProps> = ({
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 gap-4">
-      {/* Detail/Entry Modals */}
-      {isFormOpen && canEdit && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-md animate-fade-in">
-              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
+      {/* New Transaction Modal - Portaled to document.body with clean light backdrop and zero page scroll */}
+      {isFormOpen && canEdit && createPortal(
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 md:p-4 bg-slate-100/90 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
                   <div className="px-4 py-3 md:px-6 md:py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
                       <h3 className="font-black text-gray-900 uppercase tracking-widest text-xs">New Transaction</h3>
                       <button onClick={() => setIsFormOpen(false)} aria-label="Close form" className="p-2 text-gray-400 hover:bg-gray-100 rounded-xl transition-all">
@@ -629,7 +641,8 @@ const Transactions: React.FC<TransactionsProps> = ({
                       />
                   </div>
               </div>
-          </div>
+          </div>,
+          document.body
       )}
 
       {/* Summary Cards - Full-width stacked on mobile so full currency totals are never cut off */}
@@ -791,10 +804,10 @@ const Transactions: React.FC<TransactionsProps> = ({
         </div>
       </div>
 
-      {/* Detail Modal - Compact layout that fits on mobile screens without scrolling */}
-      {selectedTransaction && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-md animate-fade-in">
-              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
+      {/* Detail Modal - Portaled to document.body without dark backdrop */}
+      {selectedTransaction && createPortal(
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 md:p-4 bg-slate-100/90 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
                   {/* Modal Header */}
                   <div className={`px-4 py-3.5 md:p-6 border-b border-gray-100 flex justify-between items-center shrink-0 ${
                       selectedTransaction.isArchived ? 'bg-gray-100' :
@@ -951,17 +964,19 @@ const Transactions: React.FC<TransactionsProps> = ({
                       )}
                   </div>
               </div>
-          </div>
+          </div>,
+          document.body
       )}
-      {/* FAB (Floating Action Button) - Static right-hand rail above bottom nav */}
-      {canEdit && !isFormOpen && (
+      {/* FAB (Floating Action Button) - Portaled to document.body so it stays 100% static regardless of scrolling */}
+      {isActive && canEdit && !isFormOpen && !selectedTransaction && createPortal(
           <button
               onClick={() => setIsFormOpen(true)}
               aria-label="Add transaction"
               className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-40 bg-primary text-white w-[52px] h-[52px] md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-900/25 hover:scale-105 active:scale-95 hover:bg-teal-800 transition-all duration-200 pointer-events-auto"
           >
               <Plus size={24} />
-          </button>
+          </button>,
+          document.body
       )}
 
     </div>

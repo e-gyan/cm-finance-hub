@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { GoogleGenAI, Type } from "@google/genai";
 import { getGeminiApiKey } from '../src/config/env';
 import { Transaction, TransactionType, User, AccountType, Category } from '../types';
@@ -139,6 +140,15 @@ const Reports: React.FC<ReportsProps> = ({
     saturday.setHours(23,59,59,999);
     return { start: monday, end: saturday };
   };
+
+  // Lock background page scroll while Request Modal is open
+  useEffect(() => {
+    if (isRequestModalOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [isRequestModalOpen]);
 
   // Sync custom dates when main date picker changes
   useEffect(() => {
@@ -849,21 +859,26 @@ const Reports: React.FC<ReportsProps> = ({
           )}
         </div>
       </div>
-      {/* Request Modal - Compact layout that fits mobile screens cleanly without scrolling */}
-      {isRequestModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-sm animate-fade-in">
-              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
-                  <div className={`px-5 py-4 border-b ${weeklyStats.deficitNeeded > 0 ? 'bg-amber-50/70 border-amber-100' : 'bg-sky-50/70 border-sky-100'}`}>
-                      <h3 className={`text-base font-black uppercase tracking-tight ${weeklyStats.deficitNeeded > 0 ? 'text-amber-950' : 'text-sky-950'}`}>
-                        {weeklyStats.deficitNeeded > 0 ? 'Deficit Funding Request' : 'Weekly Financial Summary'}
-                      </h3>
-                      <p className={`text-xs font-medium mt-1 ${weeklyStats.deficitNeeded > 0 ? 'text-amber-800' : 'text-sky-800'}`}>
-                        {weeklyStats.deficitNeeded > 0 ? (
-                          <>Expenses ({formatCurrency(weeklyStats.totalExpense)}) exceed Income ({formatCurrency(weeklyStats.totalIncome)}). Requesting remaining <span className="font-black">{formatCurrency(weeklyStats.deficitNeeded)}</span>.</>
-                        ) : (
-                          <>Income ({formatCurrency(weeklyStats.totalIncome)}) covers Expenses ({formatCurrency(weeklyStats.totalExpense)}). Net balance: <span className="font-black">{formatCurrency(weeklyStats.netBalance)}</span>.</>
-                        )}
-                      </p>
+      {/* Request Modal - Portaled to document.body with clean light backdrop and native select dropdowns */}
+      {isRequestModalOpen && createPortal(
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 md:p-4 bg-slate-100/90 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
+                  <div className={`px-5 py-4 border-b flex items-start justify-between gap-2 ${weeklyStats.deficitNeeded > 0 ? 'bg-amber-50/70 border-amber-100' : 'bg-sky-50/70 border-sky-100'}`}>
+                      <div>
+                        <h3 className={`text-base font-black uppercase tracking-tight ${weeklyStats.deficitNeeded > 0 ? 'text-amber-950' : 'text-sky-950'}`}>
+                          {weeklyStats.deficitNeeded > 0 ? 'Deficit Funding Request' : 'Weekly Financial Summary'}
+                        </h3>
+                        <p className={`text-xs font-medium mt-1 ${weeklyStats.deficitNeeded > 0 ? 'text-amber-800' : 'text-sky-800'}`}>
+                          {weeklyStats.deficitNeeded > 0 ? (
+                            <>Expenses ({formatCurrency(weeklyStats.totalExpense)}) exceed Income ({formatCurrency(weeklyStats.totalIncome)}). Requesting remaining <span className="font-black">{formatCurrency(weeklyStats.deficitNeeded)}</span>.</>
+                          ) : (
+                            <>Income ({formatCurrency(weeklyStats.totalIncome)}) covers Expenses ({formatCurrency(weeklyStats.totalExpense)}). Net balance: <span className="font-black">{formatCurrency(weeklyStats.netBalance)}</span>.</>
+                          )}
+                        </p>
+                      </div>
+                      <button onClick={() => setIsRequestModalOpen(false)} aria-label="Close modal" className="p-1.5 bg-white/80 rounded-xl text-gray-500 hover:text-gray-900 shrink-0">
+                        <X size={16} />
+                      </button>
                   </div>
                   <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto no-scrollbar">
                       <div className="flex items-center gap-2.5">
@@ -875,7 +890,9 @@ const Reports: React.FC<ReportsProps> = ({
                                   setSendOnlyOfferings(e.target.checked);
                                   if (e.target.checked) {
                                       const antoinetteUser = users.find(u => u.name.toLowerCase().includes('antoinette') && u.role === 'VIEWER');
-                                      if (antoinetteUser) setSelectedFinanceRep(antoinetteUser.name);
+                                      setSelectedFinanceRep(antoinetteUser ? antoinetteUser.name : '');
+                                  } else {
+                                      setSelectedFinanceRep('');
                                   }
                               }} 
                               className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary shrink-0" 
@@ -885,15 +902,43 @@ const Reports: React.FC<ReportsProps> = ({
                           </label>
                       </div>
                       <div>
-                          <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Send To</label>
-                          <input list="finance-reps" className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder={sendOnlyOfferings ? "Viewer..." : "Finance Rep..."} value={selectedFinanceRep} onChange={(e) => setSelectedFinanceRep(e.target.value)} />
-                          <datalist id="finance-reps">{users.filter(u => sendOnlyOfferings ? u.role === 'VIEWER' : (u.role === 'FINANCE_REP' || u.role === 'ADMIN')).map(u => <option key={u.id} value={u.name} />)}</datalist>
+                          <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Request To</label>
+                          <select
+                            aria-label="Select recipient"
+                            className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none focus:border-primary bg-white cursor-pointer"
+                            value={selectedFinanceRep}
+                            onChange={(e) => setSelectedFinanceRep(e.target.value)}
+                          >
+                            <option value="">{sendOnlyOfferings ? 'Select Viewer...' : 'Select Finance Rep...'}</option>
+                            {users
+                              .filter((u) => sendOnlyOfferings ? u.role === 'VIEWER' : (u.role === 'FINANCE_REP' || u.role === 'ADMIN'))
+                              .map((u) => (
+                                <option key={u.id} value={u.name}>
+                                  {u.name} ({u.role})
+                                </option>
+                              ))}
+                          </select>
                       </div>
                       {!sendOnlyOfferings && weeklyStats.deficitNeeded > 0 && (
-                          <div>
-                              <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Beneficiary for Remaining {formatCurrency(weeklyStats.deficitNeeded)}</label>
-                              <input list="beneficiaries" className="w-full px-3.5 py-2.5 mb-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder="Beneficiary Name..." value={selectedBeneficiary} onChange={(e) => { setSelectedBeneficiary(e.target.value); const u = users.find(user => user.name === e.target.value); if(u) setBeneficiaryNumber(u.momoNumber || ''); }} />
-                              <datalist id="beneficiaries">{users.map(u => <option key={u.id} value={u.name} />)}</datalist>
+                          <div className="space-y-2">
+                              <label className="text-[10px] font-bold text-gray-500 block uppercase tracking-wider">Beneficiary for Remaining {formatCurrency(weeklyStats.deficitNeeded)}</label>
+                              <select
+                                aria-label="Select beneficiary"
+                                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none focus:border-primary cursor-pointer"
+                                value={selectedBeneficiary}
+                                onChange={(e) => {
+                                  setSelectedBeneficiary(e.target.value);
+                                  const u = users.find((user) => user.name === e.target.value);
+                                  setBeneficiaryNumber(u?.momoNumber || u?.phone || '');
+                                }}
+                              >
+                                <option value="">Select Beneficiary...</option>
+                                {users.map((u) => (
+                                  <option key={u.id} value={u.name}>
+                                    {u.name}{u.momoNumber ? ` - ${u.momoNumber}` : u.phone ? ` - ${u.phone}` : ''}
+                                  </option>
+                                ))}
+                              </select>
                               <input type="text" className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder="MoMo Number (024...)" value={beneficiaryNumber} onChange={(e) => setBeneficiaryNumber(e.target.value)} />
                           </div>
                       )}
@@ -909,7 +954,8 @@ const Reports: React.FC<ReportsProps> = ({
                       </div>
                   </div>
               </div>
-          </div>
+          </div>,
+          document.body
       )}
     </div>
   );

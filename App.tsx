@@ -696,7 +696,7 @@ function App() {
           isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
         } px-3.5 sm:px-6 md:px-8 pt-16 md:pt-8 pb-24 md:pb-10 min-h-screen`}
       >
-        <div className="max-w-7xl mx-auto animate-slide-up">
+        <div className="max-w-7xl mx-auto">
           <div className={activeView === 'OVERVIEW' ? 'block' : 'hidden'}>
             <Overview
               transactions={transactions}
@@ -717,6 +717,7 @@ function App() {
               onDeleteTransaction={deleteTransaction}
               filterYear={selectedYear}
               canEdit={hasPermission('EDIT_TRANSACTIONS')}
+              isActive={activeView === 'TRANSACTIONS'}
               onNotify={pushToast}
             />
           </div>

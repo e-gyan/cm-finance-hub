@@ -18,6 +18,7 @@ import { Transaction, Category, User, AccountType, TransactionType, TransactionF
 import { INITIAL_TRANSACTIONS, INITIAL_CATEGORIES, INITIAL_USERS } from './utils';
 import { api } from './src/services/api';
 import { firestoreDb } from './src/services/firestoreDb';
+import { APP_VERSION } from './src/config/version';
 import { ToastContainer, ToastMessage, ToastVariant } from './src/components/Toast';
 import { PwaInstallPrompt } from './src/components/PwaInstallPrompt';
 import { v4 as uuidv4 } from 'uuid';
@@ -608,10 +609,15 @@ function App() {
             </button>
 
             <div className="bg-slate-50 py-2.5 px-3 rounded-xl text-center border border-slate-100">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-                Thesaurus v3.0.0
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+                Thesaurus v{APP_VERSION}
               </p>
             </div>
+          </div>
+        )}
+        {isSidebarCollapsed && (
+          <div className="p-2 border-t border-slate-100 text-center">
+            <span className="text-[9px] font-black text-slate-400 tracking-tight">v{APP_VERSION}</span>
           </div>
         )}
       </aside>
@@ -623,9 +629,14 @@ function App() {
             TH
           </div>
           <div className="flex flex-col min-w-0">
-            <h1 className="text-sm font-black text-slate-900 leading-none tracking-tight uppercase truncate">
-              Thesaurus
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm font-black text-slate-900 leading-none tracking-tight uppercase truncate">
+                Thesaurus
+              </h1>
+              <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[9px] font-bold leading-none shrink-0">
+                v{APP_VERSION}
+              </span>
+            </div>
             <span className="text-[10px] font-semibold text-slate-400 truncate mt-0.5">
               {currentUser.name}
             </span>
@@ -713,10 +724,12 @@ function App() {
           <div className={activeView === 'REPORTS' && hasPermission('VIEW_REPORTS') ? 'block' : 'hidden'}>
             <Reports
               transactions={transactions}
+              categories={categories}
               users={users}
               onAddTransaction={addTransaction}
               financeRep={users.find((u) => u.role === 'FINANCE_REP')}
               currentUser={currentUser}
+              onNotify={pushToast}
             />
           </div>
 

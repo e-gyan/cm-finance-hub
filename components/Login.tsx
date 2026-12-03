@@ -3,6 +3,7 @@ import { User } from '../shared/types';
 import { Shield, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { hashAccessCode } from '../utils';
 import { api } from '../src/services/api';
+import { APP_VERSION } from '../src/config/version';
 
 interface LoginProps {
   users: User[];
@@ -103,7 +104,7 @@ const Login: React.FC<LoginProps> = ({ users, onLogin }) => {
         </form>
 
         <p className="text-[11px] text-slate-400 font-medium mt-7 text-center leading-relaxed">
-          Version 3.0.0 - SQLite PWA
+          Version {APP_VERSION} - Cloud Firestore PWA
         </p>
       </div>
     </div>

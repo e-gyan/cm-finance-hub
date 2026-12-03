@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { GoogleGenAI, Type } from "@google/genai";
 import { getGeminiApiKey } from '../src/config/env';
-import { Transaction, TransactionType, User, AccountType } from '../types';
+import { Transaction, TransactionType, User, AccountType, Category } from '../types';
 import { formatCurrency } from '../utils';
 import { FileText, Calendar, TrendingUp, TrendingDown, Plus, Save, Trash2, Download, PieChart, ChevronDown, BarChart2, Target, MessageCircle, AlertTriangle, X, Check, User as UserIcon, Send, Sparkles, Loader2, RefreshCw, ArrowRightLeft } from 'lucide-react';
 import { 
@@ -11,15 +11,38 @@ import {
 
 interface ReportsProps {
   transactions: Transaction[];
+  categories: Category[];
   users: User[];
   onAddTransaction: (t: Omit<Transaction, 'id'> | Omit<Transaction, 'id'>[]) => void;
   financeRep: User | undefined;
   currentUser: User | null;
+  onNotify?: (text: string, variant?: 'success' | 'error' | 'info') => void;
 }
 
 type ReportType = 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
 
-const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction, financeRep, currentUser }) => {
+// Normalize category names (e.g., "&" vs "and") so legacy records align with Settings categories
+const normalizeCategoryKey = (name: string) =>
+  name.toLowerCase().replace(/&/g, ' and ').replace(/\s+/g, ' ').trim();
+
+const resolveAlignedCategory = (rawName: string, categories: Category[]): string => {
+  if (!rawName) return rawName;
+  const exact = categories.find((c) => c.name === rawName);
+  if (exact) return exact.name;
+  const key = normalizeCategoryKey(rawName);
+  const matched = categories.find((c) => normalizeCategoryKey(c.name) === key);
+  return matched ? matched.name : rawName;
+};
+
+const Reports: React.FC<ReportsProps> = ({
+  transactions,
+  categories,
+  users,
+  onAddTransaction,
+  financeRep,
+  currentUser,
+  onNotify,
+}) => {
   const isReportsOnlyUser = currentUser?.role !== 'ADMIN' && currentUser?.role !== 'FINANCE_REP' && 
       !currentUser?.permissions?.includes('VIEW_TRANSACTIONS') && 
       !currentUser?.permissions?.includes('EDIT_TRANSACTIONS') && 
@@ -47,13 +70,48 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
   const [isAutoPlanning, setIsAutoPlanning] = useState(false);
   const [smartPlanRange, setSmartPlanRange] = useState<'ALL' | '1_MONTH' | '2_WEEKS'>('ALL');
 
+  // Settings-aligned category lists
+  const incomeCategories = useMemo(
+    () => categories.filter((c) => c.type === 'INCOME' || c.type === 'BOTH'),
+    [categories]
+  );
+  const expenseCategories = useMemo(
+    () => categories.filter((c) => c.type === 'EXPENSE' || c.type === 'BOTH'),
+    [categories]
+  );
+
+  const defaultIncomeCategory = useMemo(() => {
+    const offerings = incomeCategories.find((c) => normalizeCategoryKey(c.name).includes('offering'));
+    return offerings?.name || incomeCategories[0]?.name || 'Offerings and Tithes';
+  }, [incomeCategories]);
+
+  const defaultExpenseCategory = useMemo(() => {
+    const snacks = expenseCategories.find((c) => normalizeCategoryKey(c.name).includes('snack'));
+    return snacks?.name || expenseCategories[0]?.name || 'Snacks and Meals';
+  }, [expenseCategories]);
+
+  const [selectedIncomeCategory, setSelectedIncomeCategory] = useState<string>('');
+  const [selectedExpenseCategory, setSelectedExpenseCategory] = useState<string>('');
+
+  useEffect(() => {
+    if (!selectedIncomeCategory || !incomeCategories.some((c) => c.name === selectedIncomeCategory)) {
+      setSelectedIncomeCategory(defaultIncomeCategory);
+    }
+  }, [defaultIncomeCategory, incomeCategories, selectedIncomeCategory]);
+
+  useEffect(() => {
+    if (!selectedExpenseCategory || !expenseCategories.some((c) => c.name === selectedExpenseCategory)) {
+      setSelectedExpenseCategory(defaultExpenseCategory);
+    }
+  }, [defaultExpenseCategory, expenseCategories, selectedExpenseCategory]);
+
   // --- Weekly Input States ---
   const [offeringsInput, setOfferingsInput] = useState<{type: 'CASH' | 'MOMO', amount: string}[]>([
     { type: 'CASH', amount: '' }
   ]);
   
-  // Expenses State: Global Source + List of Items
-  const [expenseSource, setExpenseSource] = useState<'MOMO' | 'CASH'>('MOMO');
+  // Expenses State: Global Deduction Account + List of Items
+  const [expenseSource, setExpenseSource] = useState<'MOMO' | 'CASH'>('CASH');
   const [planInput, setPlanInput] = useState<{item: string, cost: string}[]>([
     { item: '', cost: '' }
   ]);
@@ -110,47 +168,39 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
       return !t.isArchived && d >= start && d <= end;
     });
 
-    // P&L TOTALS (Exclude Transfers)
-    const totalIncome = weekTrans.filter(t => t.type === TransactionType.INCOME).reduce((acc, t) => acc + t.amount, 0);
-    const totalExpense = weekTrans.filter(t => t.type === TransactionType.EXPENSE).reduce((acc, t) => acc + t.amount, 0);
-    
-    // Detailed Breakdown
-    const offerings = weekTrans.filter(t => t.category === 'Offerings & Tithes' && t.type === TransactionType.INCOME);
-    const snacks = weekTrans.filter(t => t.category === 'Snacks & Meals' && t.type === TransactionType.EXPENSE);
-    
-    const offeringsCash = offerings.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
-    const offeringsMomo = offerings.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
-    
-    const snacksCash = snacks.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
-    const snacksMomo = snacks.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
-    
-    // --- CASH POSITION LOGIC (Double Entry Aware) ---
-    const cashBalance = weekTrans.reduce((acc, t) => {
-        if (t.accountId === AccountType.CASH) {
-            // Money leaving Cash account
-            if (t.type === TransactionType.EXPENSE || t.type === TransactionType.TRANSFER) {
-                return acc - t.amount;
-            }
-            // Money entering Cash account (Direct Income)
-            if (t.type === TransactionType.INCOME) {
-                return acc + t.amount;
-            }
-        }
-        
-        // Money entering Cash account (via Transfer from somewhere else)
-        if (t.type === TransactionType.TRANSFER && t.toAccountId === AccountType.CASH) {
-            return acc + t.amount;
-        }
-        
-        return acc;
-    }, 0);
+    // P and L Totals (Exclude Transfers)
+    const weeklyIncomes = weekTrans.filter(t => t.type === TransactionType.INCOME);
+    const weeklyExpenses = weekTrans.filter(t => t.type === TransactionType.EXPENSE);
+
+    const totalIncome = weeklyIncomes.reduce((acc, t) => acc + t.amount, 0);
+    const totalExpense = weeklyExpenses.reduce((acc, t) => acc + t.amount, 0);
+
+    // Per-Account Income and Expense Breakdown (aligned with all Settings categories)
+    const incomeCash = weeklyIncomes.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
+    const incomeMomo = weeklyIncomes.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
+    const incomeOther = weeklyIncomes.filter(t => t.accountId === AccountType.OTHER).reduce((acc, t) => acc + t.amount, 0);
+
+    const expenseCash = weeklyExpenses.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
+    const expenseMomo = weeklyExpenses.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
+    const expenseOther = weeklyExpenses.filter(t => t.accountId === AccountType.OTHER).reduce((acc, t) => acc + t.amount, 0);
+
+    // Respective Account Deduction Balances (Cash stays in Cash; MoMo stays in MoMo)
+    const cashBalance = incomeCash - expenseCash;
+    const momoBalance = incomeMomo - expenseMomo;
+    const otherBalance = incomeOther - expenseOther;
+    const netBalance = totalIncome - totalExpense;
+    const deficitNeeded = Math.max(0, totalExpense - totalIncome);
 
     return {
         totalIncome,
         totalExpense,
-        offerings: { cash: offeringsCash, momo: offeringsMomo },
-        snacks: { cash: snacksCash, momo: snacksMomo },
-        cashBalance, 
+        offerings: { cash: incomeCash, momo: incomeMomo, other: incomeOther },
+        snacks: { cash: expenseCash, momo: expenseMomo, other: expenseOther },
+        cashBalance,
+        momoBalance,
+        otherBalance,
+        netBalance,
+        deficitNeeded,
         range: `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
     };
   }, [transactions, selectedWeekDate, customWeekStart, customWeekEnd]);
@@ -218,7 +268,8 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
     const getTopCategories = (type: TransactionType) => {
         const map: Record<string, number> = {};
         filtered.filter(t => t.type === type).forEach(t => {
-            map[t.category] = (map[t.category] || 0) + t.amount;
+            const alignedName = resolveAlignedCategory(t.category, categories);
+            map[alignedName] = (map[alignedName] || 0) + t.amount;
         });
         return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 3);
     };
@@ -264,7 +315,12 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
           }
           const ai = new GoogleGenAI({ apiKey });
           
-          let filteredTransactions = transactions.filter(t => t.type === TransactionType.EXPENSE && t.category === 'Snacks & Meals');
+          const targetExpenseKey = normalizeCategoryKey(selectedExpenseCategory || defaultExpenseCategory);
+          let filteredTransactions = transactions.filter(
+            (t) =>
+              t.type === TransactionType.EXPENSE &&
+              normalizeCategoryKey(resolveAlignedCategory(t.category, categories)) === targetExpenseKey
+          );
           
           if (smartPlanRange !== 'ALL') {
               const now = new Date();
@@ -301,52 +357,36 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
   };
 
   const saveWeeklyData = () => {
-    // Use the user-selected date (Week Date)
     const entryDate = selectedWeekDate;
     const batchToAdd: Omit<Transaction, 'id'>[] = [];
-    
-    // 1. Process Offerings
+    const incomeCat = resolveAlignedCategory(selectedIncomeCategory || defaultIncomeCategory, categories);
+    const expenseCat = resolveAlignedCategory(selectedExpenseCategory || defaultExpenseCategory, categories);
+
+    // 1. Process Income (Keep Cash strictly within Cash; do NOT auto-transfer to MoMo)
     offeringsInput.forEach(entry => {
       if (entry.amount && Number(entry.amount) > 0) {
-        // Record Income
         batchToAdd.push({
           date: entryDate,
           type: TransactionType.INCOME,
-          category: 'Offerings & Tithes',
+          category: incomeCat,
           amount: Number(entry.amount),
           accountId: entry.type === 'CASH' ? AccountType.CASH : AccountType.MOMO,
           isArchived: false
         });
-
-        // 2. Auto-Sweep Logic: If Cash, Transfer to MoMo immediately with specific note
-        if (entry.type === 'CASH') {
-            batchToAdd.push({
-                date: entryDate,
-                type: TransactionType.TRANSFER,
-                category: 'Finance Transfer',
-                amount: Number(entry.amount),
-                accountId: AccountType.CASH, // Source
-                toAccountId: AccountType.MOMO, // Dest
-                notes: 'Offering cash at hand transferred',
-                isArchived: false
-            });
-        }
       }
     });
 
-    // 3. Process Expenses (Recorded against Global Source as a single consolidated transaction)
+    // 2. Process Expenses (Deduct from the selected deduction account)
     const validPlanItems = planInput.filter(p => p.item && p.cost && Number(p.cost) > 0);
     if (validPlanItems.length > 0) {
-      // Use the global expenseSource for all items in this batch
       const accountForExpenses = expenseSource === 'CASH' ? AccountType.CASH : AccountType.MOMO;
-
       const totalAmount = validPlanItems.reduce((sum, item) => sum + Number(item.cost), 0);
       const itemNotes = validPlanItems.map(p => p.item).join(', ');
 
       batchToAdd.push({
           date: entryDate,
           type: TransactionType.EXPENSE,
-          category: 'Snacks & Meals',
+          category: expenseCat,
           amount: totalAmount,
           accountId: accountForExpenses,
           notes: `Weekly Items: ${itemNotes}`,
@@ -360,9 +400,11 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
 
     if (batchToAdd.length > 0) {
       onAddTransaction(batchToAdd);
-      alert(`Saved ${batchToAdd.length} entries. Cash offerings have been auto-transferred to MoMo.`);
+      onNotify?.(`Saved ${batchToAdd.length} weekly record(s) to their respective accounts.`, 'success');
       setOfferingsInput([{ type: 'CASH', amount: '' }]);
       setPlanInput([{ item: '', cost: '' }]);
+    } else {
+      onNotify?.('Enter at least one income or expense item to commit.', 'error');
     }
   };
 
@@ -398,13 +440,15 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
 
     if (activeTab === 'WEEKLY') {
       if (sendOnlyOfferings) {
-          text += `*OFFERINGS*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}\n\n*Total Offerings: ${formatCurrency(weeklyStats.totalIncome)}*\n\n`;
+          text += `*INCOME AND OFFERINGS*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}\n\n*Total Income: ${formatCurrency(weeklyStats.totalIncome)}*\n\n`;
           let repName = selectedFinanceRep ? selectedFinanceRep.split(' ')[0] : 'Antoinette';
           text += `Hello ${repName}, this is the total offering for Sunday.\n`;
       } else {
-          text += `*OFFERINGS*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}\n\n*Total Offerings: ${formatCurrency(weeklyStats.totalIncome)}*\n\n`;
+          text += `*INCOME*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}`;
+          if (weeklyStats.offerings.other > 0) text += `\nOthers: ${formatCurrency(weeklyStats.offerings.other)}`;
+          text += `\n*Total Income: ${formatCurrency(weeklyStats.totalIncome)}*\n\n`;
           
-          text += `*EXPENSES*\n`;
+          text += `*EXPENSES (By Deduction Account)*\n`;
           const start = customWeekStart ? new Date(customWeekStart) : getWeekRange(selectedWeekDate).start;
           const end = customWeekEnd ? new Date(customWeekEnd) : getWeekRange(selectedWeekDate).end;
           end.setHours(23,59,59,999);
@@ -413,19 +457,32 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
 
           if (weeklyExpenses.length > 0) {
               weeklyExpenses.forEach(t => {
+                  const accLabel = t.accountId === AccountType.CASH ? 'Cash' : t.accountId === AccountType.MOMO ? 'MoMo' : 'Others';
                   if (t.meta?.breakdown && Array.isArray(t.meta.breakdown)) {
-                      t.meta.breakdown.forEach((item: {item: string, amount: number}) => text += `- ${item.item}: ${formatCurrency(item.amount)}\n`);
+                      t.meta.breakdown.forEach((item: {item: string, amount: number}) => text += `- ${item.item}: ${formatCurrency(item.amount)} (${accLabel})\n`);
                   } else {
-                      text += `- ${t.notes || t.category}: ${formatCurrency(t.amount)}\n`;
+                      const alignedCat = resolveAlignedCategory(t.category, categories);
+                      text += `- ${t.notes || alignedCat}: ${formatCurrency(t.amount)} (${accLabel})\n`;
                   }
               });
           } else { text += `No expenses recorded.\n`; }
           
+          text += `\nCash Spent: ${formatCurrency(weeklyStats.snacks.cash)}\nMoMo Spent: ${formatCurrency(weeklyStats.snacks.momo)}`;
+          if (weeklyStats.snacks.other > 0) text += `\nOthers Spent: ${formatCurrency(weeklyStats.snacks.other)}`;
           text += `\n*Total Expenses: ${formatCurrency(weeklyStats.totalExpense)}*\n\n`;
-          
-          // Request Section - Always based on Total Expenses now
-          text += `Hello @${selectedFinanceRep}, `;
-          text += `could you kindly assist CM with *${formatCurrency(weeklyStats.totalExpense)}* to ${beneficiaryNumber} (${selectedBeneficiary}) for the purchase of the above expenses?\n`;
+
+          // Clear Deduction Breakdown
+          text += `*DEDUCTION SUMMARY*\n`;
+          text += `Cash Balance: ${formatCurrency(weeklyStats.offerings.cash)} - ${formatCurrency(weeklyStats.snacks.cash)} = ${formatCurrency(weeklyStats.cashBalance)}\n`;
+          text += `MoMo Balance: ${formatCurrency(weeklyStats.offerings.momo)} - ${formatCurrency(weeklyStats.snacks.momo)} = ${formatCurrency(weeklyStats.momoBalance)}\n`;
+          text += `Net Position: ${formatCurrency(weeklyStats.totalIncome)} - ${formatCurrency(weeklyStats.totalExpense)} = ${formatCurrency(weeklyStats.netBalance)}\n\n`;
+
+          if (weeklyStats.deficitNeeded > 0) {
+              text += `*REMAINING AMOUNT NEEDED: ${formatCurrency(weeklyStats.deficitNeeded)}*\n\n`;
+              text += `Hello @${selectedFinanceRep}, total expenses (${formatCurrency(weeklyStats.totalExpense)}) exceeded available weekly income (${formatCurrency(weeklyStats.totalIncome)}) by *${formatCurrency(weeklyStats.deficitNeeded)}*. After applying the available income above, could you kindly assist CM with the remaining *${formatCurrency(weeklyStats.deficitNeeded)}* to ${beneficiaryNumber} (${selectedBeneficiary})?\n`;
+          } else {
+              text += `Hello @${selectedFinanceRep}, weekly expenses (${formatCurrency(weeklyStats.totalExpense)}) are fully covered by available income (${formatCurrency(weeklyStats.totalIncome)}), leaving a net balance of *${formatCurrency(weeklyStats.netBalance)}*. No additional top-up is required this week.\n`;
+          }
       }
     } else if (activeTab === 'QUARTERLY') {
         const qName = `Q${selectedQuarter}`;
@@ -549,37 +606,75 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
           {/* --- WEEKLY VIEW CONTENT --- */}
           {activeTab === 'WEEKLY' && (
             <div className="space-y-8 sm:space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              {/* Stats Grid - Adjusted to 2 columns */}
-              <div className={`grid grid-cols-1 ${!isReportsOnlyUser ? 'md:grid-cols-2' : ''} gap-4 sm:gap-6`}>
+              {/* Stats Grid - Income, Expenses, and Respective Account Deduction Balance */}
+              <div className={`grid grid-cols-1 ${!isReportsOnlyUser ? 'md:grid-cols-3' : ''} gap-4 sm:gap-5`}>
                 {!isReportsOnlyUser && (
-                <div className="bg-emerald-50/50 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-3xl border border-emerald-100 relative overflow-hidden group">
-                  <TrendingUp className="absolute -bottom-4 -right-4 text-emerald-200 opacity-20" size={120} />
-                  <h4 className="text-[10px] font-black text-emerald-700 uppercase tracking-widest mb-6">Sunday Offerings</h4>
-                  <div className="space-y-3 relative z-10">
-                    <div className="flex justify-between border-b border-emerald-100 pb-2"><span className="text-xs font-bold text-emerald-600">CASH</span><span className="font-mono font-bold text-emerald-900">{formatCurrency(weeklyStats.offerings.cash)}</span></div>
-                    <div className="flex justify-between border-b border-emerald-100 pb-2"><span className="text-xs font-bold text-emerald-600">MoMo</span><span className="font-mono font-bold text-emerald-900">{formatCurrency(weeklyStats.offerings.momo)}</span></div>
-                    <div className="pt-2 flex justify-between items-center"><span className="text-sm font-black text-emerald-900">TOTAL INCOME</span><span className="text-2xl font-black text-emerald-950">{formatCurrency(weeklyStats.totalIncome)}</span></div>
+                <div className="bg-emerald-50/60 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-emerald-100 relative overflow-hidden">
+                  <TrendingUp className="absolute -bottom-4 -right-4 text-emerald-200 opacity-20" size={100} />
+                  <h4 className="text-[10px] font-black text-emerald-700 uppercase tracking-widest mb-4">Weekly Income</h4>
+                  <div className="space-y-2.5 relative z-10">
+                    <div className="flex justify-between border-b border-emerald-100 pb-1.5"><span className="text-xs font-bold text-emerald-600">CASH</span><span className="font-mono font-bold text-emerald-900 tabular-nums">{formatCurrency(weeklyStats.offerings.cash)}</span></div>
+                    <div className="flex justify-between border-b border-emerald-100 pb-1.5"><span className="text-xs font-bold text-emerald-600">MoMo</span><span className="font-mono font-bold text-emerald-900 tabular-nums">{formatCurrency(weeklyStats.offerings.momo)}</span></div>
+                    <div className="pt-1 flex justify-between items-center"><span className="text-xs font-black text-emerald-900">TOTAL</span><span className="text-xl font-black text-emerald-950 tabular-nums whitespace-nowrap">{formatCurrency(weeklyStats.totalIncome)}</span></div>
                   </div>
                 </div>
                 )}
 
-                <div className="bg-rose-50/50 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-3xl border border-rose-100 relative overflow-hidden group">
-                  <TrendingDown className="absolute -bottom-4 -right-4 text-rose-200 opacity-20" size={120} />
-                  <h4 className="text-[10px] font-black text-rose-700 uppercase tracking-widest mb-6">Weekly Expenses</h4>
-                  <div className="space-y-3 relative z-10">
-                    <div className="flex justify-between border-b border-rose-100 pb-2"><span className="text-xs font-bold text-rose-600">CASH</span><span className="font-mono font-bold text-rose-900">{formatCurrency(weeklyStats.snacks.cash)}</span></div>
-                    <div className="flex justify-between border-b border-rose-100 pb-2"><span className="text-xs font-bold text-rose-600">MoMo</span><span className="font-mono font-bold text-rose-900">{formatCurrency(weeklyStats.snacks.momo)}</span></div>
-                    <div className="pt-2 flex justify-between items-center"><span className="text-sm font-black text-rose-900">TOTAL SPENT</span><span className="text-2xl font-black text-rose-950">{formatCurrency(weeklyStats.totalExpense)}</span></div>
+                <div className="bg-rose-50/60 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-rose-100 relative overflow-hidden">
+                  <TrendingDown className="absolute -bottom-4 -right-4 text-rose-200 opacity-20" size={100} />
+                  <h4 className="text-[10px] font-black text-rose-700 uppercase tracking-widest mb-4">Weekly Expenses</h4>
+                  <div className="space-y-2.5 relative z-10">
+                    <div className="flex justify-between border-b border-rose-100 pb-1.5"><span className="text-xs font-bold text-rose-600">CASH</span><span className="font-mono font-bold text-rose-900 tabular-nums">{formatCurrency(weeklyStats.snacks.cash)}</span></div>
+                    <div className="flex justify-between border-b border-rose-100 pb-1.5"><span className="text-xs font-bold text-rose-600">MoMo</span><span className="font-mono font-bold text-rose-900 tabular-nums">{formatCurrency(weeklyStats.snacks.momo)}</span></div>
+                    <div className="pt-1 flex justify-between items-center"><span className="text-xs font-black text-rose-900">TOTAL</span><span className="text-xl font-black text-rose-950 tabular-nums whitespace-nowrap">{formatCurrency(weeklyStats.totalExpense)}</span></div>
                   </div>
                 </div>
+
+                {!isReportsOnlyUser && (
+                <div className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border relative overflow-hidden ${weeklyStats.deficitNeeded > 0 ? 'bg-amber-50/80 border-amber-200' : 'bg-sky-50/60 border-sky-100'}`}>
+                  <h4 className={`text-[10px] font-black uppercase tracking-widest mb-4 ${weeklyStats.deficitNeeded > 0 ? 'text-amber-700' : 'text-sky-700'}`}>
+                    {weeklyStats.deficitNeeded > 0 ? 'Deduction and Deficit Needed' : 'Account Balance After Deduction'}
+                  </h4>
+                  <div className="space-y-2.5 relative z-10">
+                    <div className="flex justify-between border-b border-black/5 pb-1.5"><span className="text-xs font-bold text-slate-600">CASH NET</span><span className={`font-mono font-bold tabular-nums ${weeklyStats.cashBalance < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{formatCurrency(weeklyStats.cashBalance)}</span></div>
+                    <div className="flex justify-between border-b border-black/5 pb-1.5"><span className="text-xs font-bold text-slate-600">MoMo NET</span><span className={`font-mono font-bold tabular-nums ${weeklyStats.momoBalance < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{formatCurrency(weeklyStats.momoBalance)}</span></div>
+                    <div className="pt-1 flex justify-between items-center">
+                      <span className={`text-xs font-black ${weeklyStats.deficitNeeded > 0 ? 'text-amber-900' : 'text-sky-900'}`}>
+                        {weeklyStats.deficitNeeded > 0 ? 'REQUEST DEFICIT' : 'NET SURPLUS'}
+                      </span>
+                      <span className={`text-xl font-black tabular-nums whitespace-nowrap ${weeklyStats.deficitNeeded > 0 ? 'text-amber-800' : 'text-sky-950'}`}>
+                        {formatCurrency(weeklyStats.deficitNeeded > 0 ? weeklyStats.deficitNeeded : weeklyStats.netBalance)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                )}
               </div>
 
               {/* Weekly Input Section */}
               <div className={`grid grid-cols-1 ${!isReportsOnlyUser ? 'lg:grid-cols-2' : ''} gap-6 sm:gap-8`}>
-                {/* Offerings Input Card */}
+                {/* Offerings / Income Input Card */}
                 {!isReportsOnlyUser && (
-                <div className="bg-white border-2 border-emerald-50 rounded-[2rem] shadow-sm p-6">
-                  <div className="flex items-center gap-3 mb-6"><div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600"><Plus size={20}/></div><h3 className="font-black text-emerald-900 uppercase tracking-widest text-xs">Offerings</h3></div>
+                <div className="bg-white border-2 border-emerald-50 rounded-[2rem] shadow-sm p-5 sm:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600"><Plus size={20}/></div>
+                      <div>
+                        <h3 className="font-black text-emerald-900 uppercase tracking-widest text-xs">Income Entry</h3>
+                        <p className="text-[10px] font-semibold text-gray-400">Cash stays in Cash; MoMo stays in MoMo</p>
+                      </div>
+                    </div>
+                    <select
+                      aria-label="Select income category"
+                      value={selectedIncomeCategory}
+                      onChange={(e) => setSelectedIncomeCategory(e.target.value)}
+                      className="text-[11px] font-bold bg-emerald-50/70 text-emerald-900 rounded-xl px-3 py-2 outline-none border border-emerald-100 cursor-pointer"
+                    >
+                      {incomeCategories.map((c) => (
+                        <option key={c.id} value={c.name}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="space-y-4">
                     {offeringsInput.map((entry, idx) => (
                       <div key={idx} className="p-3 bg-gray-50/50 rounded-2xl border border-gray-100 flex gap-3 items-center">
@@ -608,15 +703,25 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
                           <div className="p-2.5 bg-primary/5 rounded-xl text-primary"><PieChart size={20}/></div>
                           <div>
                              <h3 className="font-black text-primary uppercase tracking-widest text-xs">Expenses</h3>
-                             <div className="flex items-center gap-1 mt-1">
-                                <span className="text-[9px] font-bold text-gray-400">VIA</span>
+                             <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                <span className="text-[9px] font-bold text-gray-400">DEDUCT FROM</span>
                                 <select 
                                     value={expenseSource}
                                     onChange={(e) => setExpenseSource(e.target.value as 'MOMO' | 'CASH')}
-                                    className="text-[9px] font-black uppercase tracking-widest bg-gray-100 rounded-lg px-2 py-1 outline-none cursor-pointer border-none text-gray-700 hover:bg-gray-200"
+                                    className="text-[10px] font-black uppercase tracking-wider bg-gray-100 rounded-lg px-2 py-1 outline-none cursor-pointer border-none text-gray-700 hover:bg-gray-200"
                                 >
-                                    <option value="MOMO">MOMO</option>
                                     <option value="CASH">CASH</option>
+                                    <option value="MOMO">MOMO</option>
+                                </select>
+                                <select
+                                    aria-label="Select expense category"
+                                    value={selectedExpenseCategory}
+                                    onChange={(e) => setSelectedExpenseCategory(e.target.value)}
+                                    className="text-[10px] font-bold bg-teal-50 text-teal-900 rounded-lg px-2 py-1 outline-none cursor-pointer border border-teal-100"
+                                >
+                                    {expenseCategories.map((c) => (
+                                      <option key={c.id} value={c.name}>{c.name}</option>
+                                    ))}
                                 </select>
                              </div>
                           </div>
@@ -744,16 +849,24 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
           )}
         </div>
       </div>
-      {/* Request Modal */}
+      {/* Request Modal - Compact layout that fits mobile screens cleanly without scrolling */}
       {isRequestModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-950/70 backdrop-blur-sm animate-in fade-in duration-300">
-              <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300">
-                  <div className="p-8 bg-blue-50/50 border-b border-blue-100">
-                      <h3 className="text-xl font-black text-blue-900 uppercase tracking-tight mb-1">Expense Reimbursement</h3>
-                      <p className="text-blue-700 text-sm font-medium">Requesting <span className="font-black">{formatCurrency(weeklyStats.totalExpense)}</span> for weekly expenses.</p>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-4 bg-gray-950/70 backdrop-blur-sm animate-fade-in">
+              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-scale-in max-h-[92dvh] flex flex-col">
+                  <div className={`px-5 py-4 border-b ${weeklyStats.deficitNeeded > 0 ? 'bg-amber-50/70 border-amber-100' : 'bg-sky-50/70 border-sky-100'}`}>
+                      <h3 className={`text-base font-black uppercase tracking-tight ${weeklyStats.deficitNeeded > 0 ? 'text-amber-950' : 'text-sky-950'}`}>
+                        {weeklyStats.deficitNeeded > 0 ? 'Deficit Funding Request' : 'Weekly Financial Summary'}
+                      </h3>
+                      <p className={`text-xs font-medium mt-1 ${weeklyStats.deficitNeeded > 0 ? 'text-amber-800' : 'text-sky-800'}`}>
+                        {weeklyStats.deficitNeeded > 0 ? (
+                          <>Expenses ({formatCurrency(weeklyStats.totalExpense)}) exceed Income ({formatCurrency(weeklyStats.totalIncome)}). Requesting remaining <span className="font-black">{formatCurrency(weeklyStats.deficitNeeded)}</span>.</>
+                        ) : (
+                          <>Income ({formatCurrency(weeklyStats.totalIncome)}) covers Expenses ({formatCurrency(weeklyStats.totalExpense)}). Net balance: <span className="font-black">{formatCurrency(weeklyStats.netBalance)}</span>.</>
+                        )}
+                      </p>
                   </div>
-                  <div className="p-8 space-y-6">
-                      <div className="flex items-center gap-3">
+                  <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto no-scrollbar">
+                      <div className="flex items-center gap-2.5">
                           <input 
                               type="checkbox" 
                               id="sendOnlyOfferings" 
@@ -765,29 +878,35 @@ const Reports: React.FC<ReportsProps> = ({ transactions, users, onAddTransaction
                                       if (antoinetteUser) setSelectedFinanceRep(antoinetteUser.name);
                                   }
                               }} 
-                              className="w-5 h-5 rounded-md text-primary focus:ring-primary accent-primary" 
+                              className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary shrink-0" 
                           />
-                          <label htmlFor="sendOnlyOfferings" className="text-xs font-black text-gray-700 uppercase tracking-widest cursor-pointer">
+                          <label htmlFor="sendOnlyOfferings" className="text-[11px] font-bold text-gray-700 cursor-pointer">
                               Send only total offering to Viewer {users.find(u => u.name.toLowerCase().includes('antoinette')) ? '(Antoinette Mireku)' : ''}
                           </label>
                       </div>
                       <div>
-                          <label className="text-[10px] font-black text-gray-400 mb-2 block uppercase tracking-widest">Request To</label>
-                          <input list="finance-reps" className="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm font-bold outline-none" placeholder={sendOnlyOfferings ? "Viewer..." : "Finance Rep..."} value={selectedFinanceRep} onChange={(e) => setSelectedFinanceRep(e.target.value)} />
+                          <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Send To</label>
+                          <input list="finance-reps" className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder={sendOnlyOfferings ? "Viewer..." : "Finance Rep..."} value={selectedFinanceRep} onChange={(e) => setSelectedFinanceRep(e.target.value)} />
                           <datalist id="finance-reps">{users.filter(u => sendOnlyOfferings ? u.role === 'VIEWER' : (u.role === 'FINANCE_REP' || u.role === 'ADMIN')).map(u => <option key={u.id} value={u.name} />)}</datalist>
                       </div>
-                      {!sendOnlyOfferings && (
+                      {!sendOnlyOfferings && weeklyStats.deficitNeeded > 0 && (
                           <div>
-                              <label className="text-[10px] font-black text-gray-400 mb-2 block uppercase tracking-widest">Beneficiary Account</label>
-                              <input list="beneficiaries" className="w-full p-4 mb-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm font-bold outline-none" placeholder="Beneficiary Name..." value={selectedBeneficiary} onChange={(e) => { setSelectedBeneficiary(e.target.value); const u = users.find(user => user.name === e.target.value); if(u) setBeneficiaryNumber(u.momoNumber || ''); }} />
+                              <label className="text-[10px] font-bold text-gray-500 mb-1 block uppercase tracking-wider">Beneficiary for Remaining {formatCurrency(weeklyStats.deficitNeeded)}</label>
+                              <input list="beneficiaries" className="w-full px-3.5 py-2.5 mb-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder="Beneficiary Name..." value={selectedBeneficiary} onChange={(e) => { setSelectedBeneficiary(e.target.value); const u = users.find(user => user.name === e.target.value); if(u) setBeneficiaryNumber(u.momoNumber || ''); }} />
                               <datalist id="beneficiaries">{users.map(u => <option key={u.id} value={u.name} />)}</datalist>
-                              <input type="text" className="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm font-bold outline-none" placeholder="024..." value={beneficiaryNumber} onChange={(e) => setBeneficiaryNumber(e.target.value)} />
+                              <input type="text" className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-bold outline-none" placeholder="MoMo Number (024...)" value={beneficiaryNumber} onChange={(e) => setBeneficiaryNumber(e.target.value)} />
                           </div>
                       )}
-                      <button onClick={generateAndOpenWhatsApp} disabled={!selectedFinanceRep || (!sendOnlyOfferings && !selectedBeneficiary)} className="w-full py-4 bg-[#25D366] text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-[#128C7E] shadow-xl">
-                          {sendOnlyOfferings ? 'Share Total Offering' : 'Generate Request'}
-                      </button>
-                      <button onClick={() => setIsRequestModalOpen(false)} className="w-full py-3 text-gray-400 text-[10px] font-black uppercase tracking-widest">Cancel</button>
+                      <div className="flex gap-2 pt-1 pb-safe">
+                        <button onClick={() => setIsRequestModalOpen(false)} className="px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button>
+                        <button
+                          onClick={generateAndOpenWhatsApp}
+                          disabled={!selectedFinanceRep || (!sendOnlyOfferings && weeklyStats.deficitNeeded > 0 && !selectedBeneficiary)}
+                          className="flex-1 py-3 bg-[#25D366] text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-[#128C7E] shadow-md disabled:opacity-50"
+                        >
+                            {sendOnlyOfferings ? 'Share Offering' : weeklyStats.deficitNeeded > 0 ? `Request ${formatCurrency(weeklyStats.deficitNeeded)}` : 'Share Summary'}
+                        </button>
+                      </div>
                   </div>
               </div>
           </div>

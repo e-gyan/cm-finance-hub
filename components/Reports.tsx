@@ -178,37 +178,36 @@ const Reports: React.FC<ReportsProps> = ({
       return !t.isArchived && d >= start && d <= end;
     });
 
-    // P and L Totals (Exclude Transfers)
-    const weeklyIncomes = weekTrans.filter(t => t.type === TransactionType.INCOME);
-    const weeklyExpenses = weekTrans.filter(t => t.type === TransactionType.EXPENSE);
+    // Weekly Income and Expense Breakdown (Cash and MoMo only; Others is excluded from deductions)
+    const weeklyIncomes = weekTrans.filter(
+      t => t.type === TransactionType.INCOME && (t.accountId === AccountType.CASH || t.accountId === AccountType.MOMO)
+    );
+    const weeklyExpenses = weekTrans.filter(
+      t => t.type === TransactionType.EXPENSE && (t.accountId === AccountType.CASH || t.accountId === AccountType.MOMO)
+    );
 
-    const totalIncome = weeklyIncomes.reduce((acc, t) => acc + t.amount, 0);
-    const totalExpense = weeklyExpenses.reduce((acc, t) => acc + t.amount, 0);
-
-    // Per-Account Income and Expense Breakdown (aligned with all Settings categories)
     const incomeCash = weeklyIncomes.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
     const incomeMomo = weeklyIncomes.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
-    const incomeOther = weeklyIncomes.filter(t => t.accountId === AccountType.OTHER).reduce((acc, t) => acc + t.amount, 0);
 
     const expenseCash = weeklyExpenses.filter(t => t.accountId === AccountType.CASH).reduce((acc, t) => acc + t.amount, 0);
     const expenseMomo = weeklyExpenses.filter(t => t.accountId === AccountType.MOMO).reduce((acc, t) => acc + t.amount, 0);
-    const expenseOther = weeklyExpenses.filter(t => t.accountId === AccountType.OTHER).reduce((acc, t) => acc + t.amount, 0);
 
-    // Respective Account Deduction Balances (Cash stays in Cash; MoMo stays in MoMo)
+    const totalIncome = incomeCash + incomeMomo;
+    const totalExpense = expenseCash + expenseMomo;
+
+    // Respective Account Deduction Balances (Cash and MoMo only; Others excluded)
     const cashBalance = incomeCash - expenseCash;
     const momoBalance = incomeMomo - expenseMomo;
-    const otherBalance = incomeOther - expenseOther;
     const netBalance = totalIncome - totalExpense;
     const deficitNeeded = Math.max(0, totalExpense - totalIncome);
 
     return {
         totalIncome,
         totalExpense,
-        offerings: { cash: incomeCash, momo: incomeMomo, other: incomeOther },
-        snacks: { cash: expenseCash, momo: expenseMomo, other: expenseOther },
+        offerings: { cash: incomeCash, momo: incomeMomo },
+        snacks: { cash: expenseCash, momo: expenseMomo },
         cashBalance,
         momoBalance,
-        otherBalance,
         netBalance,
         deficitNeeded,
         range: `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
@@ -454,8 +453,7 @@ const Reports: React.FC<ReportsProps> = ({
           let repName = selectedFinanceRep ? selectedFinanceRep.split(' ')[0] : 'Antoinette';
           text += `Hello ${repName}, this is the total offering for Sunday.\n`;
       } else {
-          text += `*INCOME*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}`;
-          if (weeklyStats.offerings.other > 0) text += `\nOthers: ${formatCurrency(weeklyStats.offerings.other)}`;
+          text += `*INCOME (Cash and MoMo)*\nCash: ${formatCurrency(weeklyStats.offerings.cash)}\nMoMo: ${formatCurrency(weeklyStats.offerings.momo)}`;
           text += `\n*Total Income: ${formatCurrency(weeklyStats.totalIncome)}*\n\n`;
           
           text += `*EXPENSES (By Deduction Account)*\n`;
@@ -463,11 +461,18 @@ const Reports: React.FC<ReportsProps> = ({
           const end = customWeekEnd ? new Date(customWeekEnd) : getWeekRange(selectedWeekDate).end;
           end.setHours(23,59,59,999);
           
-          const weeklyExpenses = transactions.filter(t => !t.isArchived && t.type === TransactionType.EXPENSE && new Date(t.date) >= start && new Date(t.date) <= end);
+          const weeklyExpenses = transactions.filter(
+            t =>
+              !t.isArchived &&
+              t.type === TransactionType.EXPENSE &&
+              (t.accountId === AccountType.CASH || t.accountId === AccountType.MOMO) &&
+              new Date(t.date) >= start &&
+              new Date(t.date) <= end
+          );
 
           if (weeklyExpenses.length > 0) {
               weeklyExpenses.forEach(t => {
-                  const accLabel = t.accountId === AccountType.CASH ? 'Cash' : t.accountId === AccountType.MOMO ? 'MoMo' : 'Others';
+                  const accLabel = t.accountId === AccountType.CASH ? 'Cash' : 'MoMo';
                   if (t.meta?.breakdown && Array.isArray(t.meta.breakdown)) {
                       t.meta.breakdown.forEach((item: {item: string, amount: number}) => text += `- ${item.item}: ${formatCurrency(item.amount)} (${accLabel})\n`);
                   } else {
@@ -478,11 +483,10 @@ const Reports: React.FC<ReportsProps> = ({
           } else { text += `No expenses recorded.\n`; }
           
           text += `\nCash Spent: ${formatCurrency(weeklyStats.snacks.cash)}\nMoMo Spent: ${formatCurrency(weeklyStats.snacks.momo)}`;
-          if (weeklyStats.snacks.other > 0) text += `\nOthers Spent: ${formatCurrency(weeklyStats.snacks.other)}`;
           text += `\n*Total Expenses: ${formatCurrency(weeklyStats.totalExpense)}*\n\n`;
 
-          // Clear Deduction Breakdown
-          text += `*DEDUCTION SUMMARY*\n`;
+          // Clear Deduction Breakdown (Cash and MoMo only; Others excluded)
+          text += `*DEDUCTION SUMMARY (Excludes Others)*\n`;
           text += `Cash Balance: ${formatCurrency(weeklyStats.offerings.cash)} - ${formatCurrency(weeklyStats.snacks.cash)} = ${formatCurrency(weeklyStats.cashBalance)}\n`;
           text += `MoMo Balance: ${formatCurrency(weeklyStats.offerings.momo)} - ${formatCurrency(weeklyStats.snacks.momo)} = ${formatCurrency(weeklyStats.momoBalance)}\n`;
           text += `Net Position: ${formatCurrency(weeklyStats.totalIncome)} - ${formatCurrency(weeklyStats.totalExpense)} = ${formatCurrency(weeklyStats.netBalance)}\n\n`;
